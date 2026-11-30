@@ -436,6 +436,25 @@ body[data-rol="sponsor"]  [onclick*="nuevaVersionGC"] { display:none !important 
   </div>
 </div>
 
+<!-- MODAL: Establecer contraseña (invitación) -->
+<div class="modal-overlay" id="modal-set-password" style="display:none;z-index:9999;background:rgba(20,18,15,.85)">
+  <div class="modal" style="max-width:380px;width:100%">
+    <div style="text-align:center;margin-bottom:20px">
+      <div style="font-family:var(--ff-serif);font-size:22px;font-weight:700;letter-spacing:.04em;color:var(--ink)">Bienvenido</div>
+      <div style="font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--fog);margin-top:2px">Establece tu contraseña de acceso</div>
+    </div>
+    <div class="alert alert-error" id="setpwd-error" style="margin-bottom:12px"></div>
+    <div style="margin-bottom:14px;font-size:12px;color:var(--fog)">Tu acceso ha sido activado. Crea una contraseña para ingresar en el futuro con tu correo y esta contraseña.</div>
+    <div id="setpwd-email-row" style="margin-bottom:16px;padding:8px 12px;background:var(--linen);border-radius:6px;font-size:12px;font-family:var(--ff-mono);color:var(--gold)"></div>
+    <label class="form-label">Nueva contraseña</label>
+    <input class="form-input" id="setpwd-pwd1" type="password" placeholder="Mínimo 6 caracteres" style="margin-bottom:10px" autocomplete="new-password">
+    <label class="form-label">Confirmar contraseña</label>
+    <input class="form-input" id="setpwd-pwd2" type="password" placeholder="Repite la contraseña" style="margin-bottom:18px" autocomplete="new-password"
+      onkeydown="if(event.key==='Enter') confirmarSetPassword()">
+    <button class="btn btn-primary" style="width:100%" onclick="confirmarSetPassword()">Establecer contraseña e ingresar</button>
+  </div>
+</div>
+
 <!-- MODAL: Nueva dirección -->
 <div class="modal-overlay" id="modal-direccion">
   <div class="modal">
@@ -7428,12 +7447,58 @@ async function _backgroundRepair() {
   } catch(e) { console.error('[_backgroundRepair]', e); }
 }
 
+function showSetPasswordModal(email) {
+  document.getElementById('modal-login').style.display = 'none';
+  const emailRow = document.getElementById('setpwd-email-row');
+  if (emailRow) emailRow.textContent = email || '';
+  document.getElementById('modal-set-password').style.display = 'flex';
+  setTimeout(() => document.getElementById('setpwd-pwd1')?.focus(), 100);
+}
+
+async function confirmarSetPassword() {
+  const errEl = document.getElementById('setpwd-error');
+  errEl.textContent = ''; errEl.classList.remove('show');
+  const pwd1 = document.getElementById('setpwd-pwd1').value;
+  const pwd2 = document.getElementById('setpwd-pwd2').value;
+  if (!pwd1 || pwd1.length < 6) { errEl.textContent = 'La contraseña debe tener al menos 6 caracteres.'; errEl.classList.add('show'); return; }
+  if (pwd1 !== pwd2) { errEl.textContent = 'Las contraseñas no coinciden.'; errEl.classList.add('show'); return; }
+  const btn = document.querySelector('#modal-set-password .btn-primary');
+  if (btn) { btn.disabled = true; btn.textContent = 'Guardando...'; }
+  const { error } = await sb.auth.updateUser({ password: pwd1 });
+  if (error) {
+    errEl.textContent = error.message; errEl.classList.add('show');
+    if (btn) { btn.disabled = false; btn.textContent = 'Establecer contraseña e ingresar'; }
+    return;
+  }
+  document.getElementById('modal-set-password').style.display = 'none';
+  initApp();
+}
+
 (async () => {
-  const { data: { session } } = await sb.auth.getSession();
-  if (!session) {
-    document.getElementById('modal-login').style.display = 'flex';
+  // Detectar invite token en el fragment hash
+  // Los bots de WhatsApp/Telegram NO hacen fetch de URLs con fragment (#),
+  // así que el token llega intacto al browser real.
+  const hashParams = new URLSearchParams(window.location.hash.startsWith('#') ? window.location.hash.slice(1) : '');
+  const inviteToken = hashParams.get('invite_token');
+
+  if (inviteToken) {
+    history.replaceState(null, '', window.location.pathname + window.location.search);
+    const { data, error } = await sb.auth.verifyOtp({ token_hash: inviteToken, type: 'invite' });
+    if (error) {
+      document.getElementById('modal-login').style.display = 'flex';
+      const errEl = document.getElementById('login-error');
+      errEl.textContent = 'El link de invitación no es válido o ya fue usado. Solicita al administrador un nuevo link.';
+      errEl.classList.add('show');
+    } else {
+      showSetPasswordModal(data.user?.email || '');
+    }
   } else {
-    initApp();
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session) {
+      document.getElementById('modal-login').style.display = 'flex';
+    } else {
+      initApp();
+    }
   }
 
   // Align subtitle width to brand title by computing exact letter-spacing
