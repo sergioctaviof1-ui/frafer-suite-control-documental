@@ -1409,9 +1409,10 @@ body[data-rol="sponsor"]  [onclick*="nuevaVersionGC"] { display:none !important 
                 <option value="admin">Admin</option>
               </select>
             </div>
-            <div><label style="font-size:11px;color:var(--fog);display:block;margin-bottom:4px">División (código)</label><input id="u-div" type="text" placeholder="DRH, DCO..." style="width:100%;border:1px solid var(--stone);border-radius:6px;padding:8px 10px;font-size:13px"></div>
+            <div><label style="font-size:11px;color:var(--fog);display:block;margin-bottom:4px">División(es) que autoriza</label>
+              <div id="u-dirs-container" style="border:1px solid var(--stone);border-radius:6px;padding:6px 10px;max-height:120px;overflow-y:auto"></div>
+            </div>
           </div>
-          <div><label style="font-size:11px;color:var(--fog);display:block;margin-bottom:4px">División (nombre completo)</label><input id="u-divnombre" type="text" placeholder="División de Recursos Humanos..." style="width:100%;border:1px solid var(--stone);border-radius:6px;padding:8px 10px;font-size:13px"></div>
           <div><label style="font-size:11px;color:var(--fog);display:block;margin-bottom:4px">WhatsApp</label><input id="u-wa" type="text" placeholder="10 dígitos" style="width:100%;border:1px solid var(--stone);border-radius:6px;padding:8px 10px;font-size:13px"></div>
         </div>
         <div style="display:flex;gap:10px;margin-top:20px;justify-content:flex-end">
@@ -1552,12 +1553,11 @@ function renderFlow(pol) {
 function renderAdvanceActions(pol) {
   // Director: solo puede Autorizar políticas de su división en en_revision
   if (_currentUserProfile?.rol === 'director' || _currentUserProfile?.rol === 'sponsor') {
-    const divCodigo = _currentUserProfile?.division_codigo;
-    // Sponsor sin división operativa (ej. Consejo de Admin): autoriza todo
-    // Sponsor con división operativa (ej. DRH): solo autoriza su división
-    // Director: solo autoriza su división
-    const esSuDiv = (_currentUserProfile.rol === 'sponsor' && (!divCodigo || !window._polDirCodes?.includes(divCodigo)))
-      || politicaActual?._dirCodigo === divCodigo;
+    const userDirs = _getUserDirCodigos(_currentUserProfile);
+    // Sponsor sin división operativa: autoriza todo
+    // Sponsor/Director con división(es): solo autoriza su(s) división(es)
+    const esSuDiv = (_currentUserProfile.rol === 'sponsor' && (!userDirs.length || !window._polDirCodes?.some(c => userDirs.includes(c))))
+      || userDirs.includes(politicaActual?._dirCodigo);
     const puedeAut = pol.status === 'en_revision' && esSuDiv;
     document.getElementById('advance-actions').innerHTML = puedeAut
       ? `<button class="btn btn-advance" onclick="advanceStatus('${pol.id}','autorizado')">→ Autorizar</button>`
@@ -1869,12 +1869,15 @@ async function loadCatalogo() {
   window._latestVersDocx = latestVersDocx;
   window._latestVersPDF  = latestVersPDF;
 
-  // Pre-filtrar catálogo para director — solo su división
-  if (_currentUserProfile?.rol === 'director' && _currentUserProfile?.division_codigo) {
-    const myDir = dirs.find(d => d.codigo === _currentUserProfile.division_codigo);
-    if (myDir) {
-      const sel = document.getElementById('cat-fdir');
-      if (sel) { sel.value = myDir.id; sel.disabled = true; }
+  // Pre-filtrar catálogo para director — solo su(s) división(es)
+  if (_currentUserProfile?.rol === 'director') {
+    const userDirs = _getUserDirCodigos(_currentUserProfile);
+    if (userDirs.length === 1) {
+      const myDir = dirs.find(d => d.codigo === userDirs[0]);
+      if (myDir) {
+        const sel = document.getElementById('cat-fdir');
+        if (sel) { sel.value = myDir.id; sel.disabled = true; }
+      }
     }
   }
 
@@ -2086,7 +2089,8 @@ async function loadUsuarios() {
 function abrirFormUsuario() {
   document.getElementById('u-id').value = '';
   document.getElementById('u-modal-title').textContent = 'Nuevo usuario';
-  ['u-nombre','u-email','u-puesto','u-div','u-divnombre','u-wa'].forEach(id => { const el = document.getElementById(id); if(el) el.value=''; });
+  ['u-nombre','u-email','u-puesto','u-wa'].forEach(id => { const el = document.getElementById(id); if(el) el.value=''; });
+  _renderDirsCheckboxes([]);
   document.getElementById('u-rol').value = 'director';
   document.getElementById('u-email').disabled = false;
   const m = document.getElementById('modal-usuario');
@@ -2136,10 +2140,11 @@ async function editarUsuario(id) {
   document.getElementById('u-email').disabled = true;
   document.getElementById('u-puesto').value   = u.puesto || '';
   document.getElementById('u-rol').value      = u.rol || 'viewer';
-  document.getElementById('u-div').value      = u.division_codigo || '';
-  document.getElementById('u-divnombre').value= u.division_nombre || '';
   document.getElementById('u-wa').value       = u.whatsapp || '';
   document.getElementById('modal-usuario').style.display = 'flex';
+  sb.from('pol_user_direcciones').select('direccion_id').eq('user_id', u.id).then(({ data }) => {
+    _renderDirsCheckboxes((data || []).map(r => r.direccion_id));
+  });
 }
 
 async function toggleUsuario(id, activo) {
@@ -2148,27 +2153,52 @@ async function toggleUsuario(id, activo) {
   loadUsuarios();
 }
 
+function _renderDirsCheckboxes(selectedIds = []) {
+  const container = document.getElementById('u-dirs-container');
+  if (!container) return;
+  if (!direcciones?.length) {
+    container.innerHTML = '<span style="color:var(--fog);font-size:11px">Sin divisiones cargadas</span>';
+    return;
+  }
+  container.innerHTML = direcciones.map(d =>
+    `<label style="display:flex;align-items:center;gap:6px;padding:3px 0;cursor:pointer;font-size:12px">
+      <input type="checkbox" value="${d.id}" data-codigo="${d.codigo}" ${selectedIds.includes(d.id) ? 'checked' : ''}>
+      <span><strong style="color:var(--ember)">${d.codigo}</strong> · ${d.nombre}</span>
+    </label>`
+  ).join('');
+}
+
 async function guardarUsuario() {
   const nombre = document.getElementById('u-nombre').value.trim();
   const email  = document.getElementById('u-email').value.trim().toLowerCase();
   const rol    = document.getElementById('u-rol').value;
   const uid    = document.getElementById('u-id').value;
   if (!nombre || !email) { alert('Nombre y email son obligatorios'); return; }
+  const selDirs    = Array.from(document.querySelectorAll('#u-dirs-container input[type=checkbox]:checked'));
+  const selDirIds  = selDirs.map(cb => cb.value);
+  const selCodigos = selDirs.map(cb => cb.dataset.codigo);
   const payload = {
     nombre_completo: nombre,
     puesto:          document.getElementById('u-puesto').value.trim() || null,
     rol,
-    division_codigo: document.getElementById('u-div').value.trim().toUpperCase() || null,
-    division_nombre: document.getElementById('u-divnombre').value.trim() || null,
+    division_codigo: selCodigos.join(', ') || null,
     whatsapp:        document.getElementById('u-wa').value.trim() || null,
   };
-  let error;
+  let error, profileId = uid;
   if (uid) {
     ({ error } = await sb.from('pol_user_profiles').update(payload).eq('id', uid));
   } else {
-    ({ error } = await sb.from('pol_user_profiles').insert({ ...payload, email }));
+    const { data: ins, error: insErr } = await sb.from('pol_user_profiles').insert({ ...payload, email }).select('id').single();
+    error = insErr;
+    if (ins) profileId = ins.id;
   }
   if (error) { alert('Error: ' + error.message); return; }
+  if (profileId) {
+    await sb.from('pol_user_direcciones').delete().eq('user_id', profileId);
+    if (selDirIds.length) {
+      await sb.from('pol_user_direcciones').insert(selDirIds.map(dir_id => ({ user_id: profileId, direccion_id: dir_id })));
+    }
+  }
   cerrarFormUsuario();
   loadUsuarios();
 }
@@ -2409,11 +2439,14 @@ async function loadRepositorio() {
     </div>`;
 
   // Director: pre-filtrar y bloquear su división en el selector
-  if (_currentUserProfile?.rol === 'director' && _currentUserProfile?.division_codigo) {
-    const myDir = dirs.find(d => d.codigo === _currentUserProfile.division_codigo);
-    if (myDir) {
-      const sel = document.getElementById('repo-fdir');
-      if (sel) { sel.value = myDir.id; sel.disabled = true; }
+  if (_currentUserProfile?.rol === 'director') {
+    const userDirs = _getUserDirCodigos(_currentUserProfile);
+    if (userDirs.length === 1) {
+      const myDir = dirs.find(d => d.codigo === userDirs[0]);
+      if (myDir) {
+        const sel = document.getElementById('repo-fdir');
+        if (sel) { sel.value = myDir.id; sel.disabled = true; }
+      }
     }
   }
 
@@ -2641,27 +2674,42 @@ async function openPolitica(catalogoId, polId) {
 async function _loadUserProfiles() {
   if (_userProfilesCache.length) return _userProfilesCache;
   const { data } = await sb.from('pol_user_profiles')
-    .select('nombre_completo,puesto,rol,division_codigo')
+    .select('id,nombre_completo,puesto,rol,division_codigo,pol_user_direcciones(direccion_id,pol_direcciones(codigo))')
     .eq('activo', true)
     .order('nombre_completo');
-  _userProfilesCache = data || [];
+  _userProfilesCache = (data || []).map(u => {
+    const fromJunction = (u.pol_user_direcciones || []).map(r => r.pol_direcciones?.codigo).filter(Boolean);
+    return {
+      ...u,
+      _dirCodigos: fromJunction.length
+        ? fromJunction
+        : (u.division_codigo ? u.division_codigo.split(',').map(d => d.trim()).filter(Boolean) : [])
+    };
+  });
   return _userProfilesCache;
+}
+
+function _getUserDirCodigos(user) {
+  if (user?._dirCodigos?.length) return user._dirCodigos;
+  return user?.division_codigo ? user.division_codigo.split(',').map(d => d.trim()).filter(Boolean) : [];
 }
 
 function _fillUserSelects(divisionCodigo) {
   const users = _userProfilesCache;
   if (!users.length) return;
   // Usuarios generales: misma división + admins/consultores
-  const generales = users.filter(u =>
-    !u.division_codigo || u.division_codigo === divisionCodigo ||
-    u.rol === 'admin' || u.rol === 'consultor'
-  );
-  // Autorizantes: director/sponsor/admin filtrados por división (soporta "DAF, DCA")
+  const generales = users.filter(u => {
+    if (u.rol === 'admin' || u.rol === 'consultor') return true;
+    const dirs = _getUserDirCodigos(u);
+    return !dirs.length || dirs.includes(divisionCodigo);
+  });
+  // Autorizantes: director/sponsor/admin filtrados por división via junction table
   const autorizantes = users.filter(u => {
     if (u.rol !== 'director' && u.rol !== 'admin' && u.rol !== 'sponsor') return false;
     if (u.rol === 'admin') return true;
-    if (!u.division_codigo || !divisionCodigo) return true;
-    return u.division_codigo.split(',').map(d => d.trim()).includes(divisionCodigo);
+    const dirs = _getUserDirCodigos(u);
+    if (!dirs.length || !divisionCodigo) return true;
+    return dirs.includes(divisionCodigo);
   });
   const mkOpts = (lista, selected) =>
     '<option value="">— Seleccionar —</option>' +
@@ -2741,7 +2789,7 @@ function fillPoliticaForm(pol) {
     const autoEl = document.getElementById('pol-autorizado-por');
     if (autoEl && !autoEl.value && dir?.codigo) {
       const directorDiv = _userProfilesCache.find(u =>
-        u.rol === 'director' && u.division_codigo === dir.codigo
+        (u.rol === 'director' || u.rol === 'sponsor') && _getUserDirCodigos(u).includes(dir.codigo)
       );
       if (directorDiv) autoEl.value = directorDiv.nombre_completo;
     }
@@ -3337,10 +3385,10 @@ function filterPolSearch(q) {
     const area = dept ? areas.find(a=>a.id===dept.area_id) : null;
     const dir  = area ? direcciones.find(d=>d.id===area.direccion_id) : null;
     if (!act||!dept||!area||!dir) return;
-    const _divFilter = _currentUserProfile?.division_codigo;
+    const _dirCodigos = _getUserDirCodigos(_currentUserProfile);
     const _rolFilter = _currentUserProfile?.rol;
-    const _esSponsorOperativo = _rolFilter==='sponsor' && direcciones.some(d=>d.codigo===_divFilter);
-    if ((_rolFilter==='director' || _esSponsorOperativo) && _divFilter && dir.codigo!==_divFilter) return;
+    const _esSponsorOperativo = _rolFilter==='sponsor' && _dirCodigos.length > 0;
+    if ((_rolFilter==='director' || _esSponsorOperativo) && _dirCodigos.length && !_dirCodigos.includes(dir.codigo)) return;
     const deptActs = actividades.filter(a=>a.departamento_id===dept.id && a.activa)
       .sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));
     const actIdx = deptActs.indexOf(act);
@@ -7424,8 +7472,15 @@ async function initApp() {
     const { data: { user } } = await sb.auth.getUser();
     if (user?.email) {
       const { data: perfil } = await sb.from('pol_user_profiles')
-        .select('*').eq('email', user.email).eq('activo', true).single();
-      if (perfil) _currentUserProfile = perfil;
+        .select('*, pol_user_direcciones(direccion_id, pol_direcciones(codigo))')
+        .eq('email', user.email).eq('activo', true).single();
+      if (perfil) {
+        _currentUserProfile = perfil;
+        const fromJunction = (perfil.pol_user_direcciones || []).map(r => r.pol_direcciones?.codigo).filter(Boolean);
+        _currentUserProfile._dirCodigos = fromJunction.length
+          ? fromJunction
+          : (perfil.division_codigo ? perfil.division_codigo.split(',').map(d => d.trim()).filter(Boolean) : []);
+      }
     }
   } catch(_e) {}
 
