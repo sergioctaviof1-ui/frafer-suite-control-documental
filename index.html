@@ -2706,9 +2706,9 @@ function _getUserDirCodigos(user) {
 function _fillUserSelects(divisionCodigo) {
   const users = _userProfilesCache;
   if (!users.length) return;
-  // Usuarios generales: misma división + admins/consultores
+  // Usuarios generales: admins/consultores/sponsors sin restricción + directores de la misma división
   const generales = users.filter(u => {
-    if (u.rol === 'admin' || u.rol === 'consultor') return true;
+    if (u.rol === 'admin' || u.rol === 'consultor' || u.rol === 'sponsor') return true;
     const dirs = _getUserDirCodigos(u);
     return !dirs.length || dirs.includes(divisionCodigo);
   });
@@ -2728,7 +2728,7 @@ function _fillUserSelects(divisionCodigo) {
   const selectConfig = {
     'pol-resp-elab':      generales,
     'pol-levantado-por':  generales,
-    'pol-revisado-por':   generales,
+    'pol-revisado-por':   autorizantes,
     'pol-autorizado-por': autorizantes
   };
   Object.entries(selectConfig).forEach(([id, lista]) => {
