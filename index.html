@@ -3697,7 +3697,7 @@ ${sec('Propósito y Objetivo',d.objeto)}
 ${sec('Alcance',d.alcance)}
 ${sec('Definiciones',d.definiciones)}
 ${sec('Lineamientos y Reglas',d.contenido)}
-${sec('Sanciones por Incumplimiento',(d.sancionesInstitucionales&&(d.sanciones||'').includes(d.sancionesInstitucionales.slice(0,40).trim())?d.sanciones:[d.sanciones,d.sancionesInstitucionales].filter(Boolean).join('\n\n')))}
+${sec('Sanciones por Incumplimiento',(d.sancionesInstitucionales&&(d.sanciones||'').includes((d.sancionesInstitucionales.split('\n')[0]||'').trim())?d.sanciones:[d.sanciones,d.sancionesInstitucionales].filter(Boolean).join('\n\n')))}
 ${sec('Excepciones',d.excepciones)}
 <div class="sg">Comunicación e Implementación</div>
 ${sec('Canal de Comunicación',d.canal)}
@@ -4059,7 +4059,7 @@ function _buildPolicyPDFDef(d, versHist) {
       ...mkSec('Responsabilidades',              d.responsabilidades),
       ...mkSec('Lineamientos y Reglas',          d.contenido),
       ...mkSec('Controles y Monitoreo',          d.controles),
-      ...mkSec('Sanciones por Incumplimiento',   (d.sancionesInstitucionales&&(d.sanciones||'').includes(d.sancionesInstitucionales.slice(0,40).trim())?d.sanciones:[d.sanciones,d.sancionesInstitucionales].filter(Boolean).join('\n\n'))),
+      ...mkSec('Sanciones por Incumplimiento',   (d.sancionesInstitucionales&&(d.sanciones||'').includes((d.sancionesInstitucionales.split('\n')[0]||'').trim())?d.sanciones:[d.sanciones,d.sancionesInstitucionales].filter(Boolean).join('\n\n'))),
       ...mkSec('Excepciones y Casos Especiales', d.excepciones),
       grpLabel('Comunicación e Implementación'),
       ...mkSec('Canal de Comunicación',          d.canal),
@@ -4518,7 +4518,7 @@ async function _generateWordCore(d, download=true) {
           ...mkSec('Responsabilidades',                 d.responsabilidades),
           ...mkSec('Lineamientos y Reglas',             d.contenido),
           ...mkSec('Controles y Monitoreo',             d.controles),
-          ...mkSec('Sanciones por Incumplimiento',      (d.sancionesInstitucionales&&(d.sanciones||'').includes(d.sancionesInstitucionales.slice(0,40).trim())?d.sanciones:[d.sanciones,d.sancionesInstitucionales].filter(Boolean).join('\n\n'))),
+          ...mkSec('Sanciones por Incumplimiento',      (d.sancionesInstitucionales&&(d.sanciones||'').includes((d.sancionesInstitucionales.split('\n')[0]||'').trim())?d.sanciones:[d.sanciones,d.sancionesInstitucionales].filter(Boolean).join('\n\n'))),
           ...mkSec('Excepciones y Casos Especiales',    d.excepciones),
           grpLabel('Comunicación e Implementación'),
           ...mkSec('Canal de Comunicación',             d.canal),
