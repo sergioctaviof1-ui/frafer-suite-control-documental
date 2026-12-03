@@ -4670,6 +4670,7 @@ const _DOCX_FIELD_MAP = {
   'LINEAMIENTOS Y REGLAS':             'contenido',
   'CONTROLES Y MONITOREO':             'controles_cumplimiento',
   'SANCIONES POR INCUMPLIMIENTO':      'sanciones',
+  'SANCIONES E INCUMPLIMIENTO':        'sanciones',
   'EXCEPCIONES Y CASOS ESPECIALES':    'excepciones',
   'CANAL DE COMUNICACION':             'canal_comunicacion',
   'ESQUEMA DE CAPACITACION':           'esquema_capacitacion',
@@ -4733,12 +4734,14 @@ async function _extractDocxContent(file) {
     // Saltar etiquetas de bloque estructural (sin número, no son campos)
     if (SKIP_BLOCKS.has(norm)) continue;
 
-    // Estrategia A: "N. TITULO EN MAYUSCULAS" — los encabezados son ALL-CAPS, el contenido no
+    // Estrategia A: "N. Titulo" — buscar en mapa sin importar si es ALL-CAPS o Title Case
     const mNum = raw.match(/^(\d{1,2})\.\s+(.+?)\s*$/);
-    if (mNum && mNum[2] === mNum[2].toUpperCase()) {
+    if (mNum) {
       const key = _DOCX_FIELD_MAP[_normalizeKey(mNum[2])];
-      console.log('[docx] header (A):', raw, '→', key || '(sin mapeo)');
-      flushSection(); curField = key || null; continue;
+      if (key !== undefined) {
+        console.log('[docx] header (A):', raw, '→', key);
+        flushSection(); curField = key; continue;
+      }
     }
 
     // Estrategia B: texto ES exactamente el título de la sección (auto-numeración de Word)
@@ -4916,17 +4919,17 @@ async function handleAdjunto(input) {
 
     if (field === 'marco_normativo') {
       // El Word trae GC-base + adiciones específicas mezclados.
-      // Identificar solo las adiciones (líneas que NO están en el GC actual),
+      // Identificar solo las adiciones (líneas que NO están exactamente en el GC),
       // luego guardar: GC fresco + adiciones específicas.
       const gcMarco = (_gcCurrent?.marco_normativo || '').trim();
       if (gcMarco) {
         const normL = s => s.normalize('NFD').replace(/[̀-ͯ]/g,'')
           .replace(/^\s*\d+[.)]\s*/,'').toLowerCase().trim();
-        const gcLines = gcMarco.split('\n').map(normL).filter(l => l.length > 8);
+        const gcLines = new Set(gcMarco.split('\n').map(normL).filter(l => l.length > 4));
         const wordLines = extractedVal.split('\n');
         const specific = wordLines.filter(line => {
           const n = normL(line);
-          return n.length > 8 && !gcLines.some(g => n.includes(g.slice(0,28)) || g.includes(n.slice(0,28)));
+          return n.length > 4 && !gcLines.has(n);
         });
         finalVal = gcMarco + (specific.length ? '\n\n' + specific.join('\n') : '');
       }
