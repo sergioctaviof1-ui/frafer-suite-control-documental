@@ -4832,8 +4832,8 @@ async function handleAdjunto(input) {
     alert('Guarda la política primero para poder adjuntar un documento.');
     return;
   }
-  if (file.name.split('.').pop().toLowerCase() !== 'docx') {
-    alert('Solo se permiten archivos Word (.docx).');
+  if (!['doc','docx'].includes(file.name.split('.').pop().toLowerCase())) {
+    alert('Solo se permiten archivos Word (.doc o .docx).');
     return;
   }
 
