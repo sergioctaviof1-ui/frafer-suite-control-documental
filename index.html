@@ -1400,7 +1400,7 @@ body[data-rol="sponsor"]  [onclick*="nuevaVersionGC"] { display:none !important 
           <div><label style="font-size:11px;color:var(--fog);display:block;margin-bottom:4px">Puesto</label><input id="u-puesto" type="text" placeholder="Director / Gerente..." style="width:100%;border:1px solid var(--stone);border-radius:6px;padding:8px 10px;font-size:13px"></div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
             <div><label style="font-size:11px;color:var(--fog);display:block;margin-bottom:4px">Rol *</label>
-              <select id="u-rol" style="width:100%;border:1px solid var(--stone);border-radius:6px;padding:8px 10px;font-size:13px">
+              <select id="u-rol" onchange="_toggleDirsPanel(this.value)" style="width:100%;border:1px solid var(--stone);border-radius:6px;padding:8px 10px;font-size:13px">
                 <option value="director">Director</option>
                 <option value="elaborador">Elaborador</option>
                 <option value="viewer">Viewer</option>
@@ -1409,7 +1409,7 @@ body[data-rol="sponsor"]  [onclick*="nuevaVersionGC"] { display:none !important 
                 <option value="admin">Admin</option>
               </select>
             </div>
-            <div><label style="font-size:11px;color:var(--fog);display:block;margin-bottom:4px">División(es) que autoriza</label>
+            <div id="u-dirs-panel"><label style="font-size:11px;color:var(--fog);display:block;margin-bottom:4px">División(es) que autoriza</label>
               <div id="u-dirs-container" style="border:1px solid var(--stone);border-radius:6px;padding:6px 10px;max-height:120px;overflow-y:auto"></div>
             </div>
           </div>
@@ -2090,6 +2090,7 @@ function abrirFormUsuario() {
   document.getElementById('u-id').value = '';
   document.getElementById('u-modal-title').textContent = 'Nuevo usuario';
   ['u-nombre','u-email','u-puesto','u-wa'].forEach(id => { const el = document.getElementById(id); if(el) el.value=''; });
+  _toggleDirsPanel('director');
   _renderDirsCheckboxes([]);
   document.getElementById('u-rol').value = 'director';
   document.getElementById('u-email').disabled = false;
@@ -2141,16 +2142,24 @@ async function editarUsuario(id) {
   document.getElementById('u-puesto').value   = u.puesto || '';
   document.getElementById('u-rol').value      = u.rol || 'viewer';
   document.getElementById('u-wa').value       = u.whatsapp || '';
+  _toggleDirsPanel(u.rol || 'viewer');
   document.getElementById('modal-usuario').style.display = 'flex';
-  sb.from('pol_user_direcciones').select('direccion_id').eq('user_id', u.id).then(({ data }) => {
-    _renderDirsCheckboxes((data || []).map(r => r.direccion_id));
-  });
+  if (u.rol === 'director' || u.rol === 'sponsor') {
+    sb.from('pol_user_direcciones').select('direccion_id').eq('user_id', u.id).then(({ data }) => {
+      _renderDirsCheckboxes((data || []).map(r => r.direccion_id));
+    });
+  }
 }
 
 async function toggleUsuario(id, activo) {
   const { error } = await sb.from('pol_user_profiles').update({ activo: !activo }).eq('id', id);
   if (error) { alert('Error: ' + error.message); return; }
   loadUsuarios();
+}
+
+function _toggleDirsPanel(rol) {
+  const panel = document.getElementById('u-dirs-panel');
+  if (panel) panel.style.display = (rol === 'director' || rol === 'sponsor') ? '' : 'none';
 }
 
 function _renderDirsCheckboxes(selectedIds = []) {
