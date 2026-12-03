@@ -2794,13 +2794,17 @@ function fillPoliticaForm(pol) {
       const val = keyMap[id] || '';
       if (val) el.value = val;
     });
-    // Auto-seleccionar director de la división si Autorizó está vacío
-    const autoEl = document.getElementById('pol-autorizado-por');
-    if (autoEl && !autoEl.value && dir?.codigo) {
+    // Auto-seleccionar director de la división en REVISADO POR y AUTORIZÓ si están vacíos
+    if (dir?.codigo) {
       const directorDiv = _userProfilesCache.find(u =>
         (u.rol === 'director' || u.rol === 'sponsor') && _getUserDirCodigos(u).includes(dir.codigo)
       );
-      if (directorDiv) autoEl.value = directorDiv.nombre_completo;
+      if (directorDiv) {
+        const revEl2 = document.getElementById('pol-revisado-por');
+        if (revEl2 && !revEl2.value) revEl2.value = directorDiv.nombre_completo;
+        const autoEl = document.getElementById('pol-autorizado-por');
+        if (autoEl && !autoEl.value) autoEl.value = directorDiv.nombre_completo;
+      }
     }
     // Auto-llenar Elaborado por desde el usuario logueado si está vacío
     const elabEl = document.getElementById('pol-resp-elab');
