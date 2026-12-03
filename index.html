@@ -867,7 +867,7 @@ body[data-rol="sponsor"]  [onclick*="nuevaVersionGC"] { display:none !important 
     <!-- BANNER: Documento adjunto -->
     <div id="doc-adjunto-banner" style="display:none;padding:8px 40px;background:#EAF4EE;border-bottom:1px solid #5A9E7230;align-items:center;gap:10px">
       <span style="font-size:10px;font-family:var(--ff-mono);letter-spacing:.06em;text-transform:uppercase;color:#2D6B47">Documento adjunto</span>
-      <a id="doc-adjunto-link" href="#" target="_blank" style="font-size:11px;color:var(--ember-deep);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:400px" id="doc-adjunto-nombre">—</a>
+      <a id="doc-adjunto-link" href="#" target="_blank" style="font-size:11px;color:var(--ember-deep);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:600px">—</a>
       <button onclick="removeAdjunto()" style="margin-left:auto;font-size:10px;color:var(--fog);background:none;border:none;cursor:pointer;font-family:var(--ff-mono)">× Eliminar</button>
     </div>
 
@@ -4666,6 +4666,7 @@ async function renderDocAdjunto() {
     banner.style.display = 'flex';
     link.href = url;
     link.textContent = nombre || 'Ver documento';
+    link.title = nombre || '';
   } else {
     banner.style.display = 'none';
   }
