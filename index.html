@@ -2656,10 +2656,9 @@ function _fillUserSelects(divisionCodigo) {
     !u.division_codigo || u.division_codigo === divisionCodigo ||
     u.rol === 'admin' || u.rol === 'consultor'
   );
-  // Autorizantes: solo directores de la misma división (o admin)
+  // Autorizantes: todos los directores y admins, sin filtro de división
   const autorizantes = users.filter(u =>
-    (u.rol === 'director' || u.rol === 'admin') &&
-    (!u.division_codigo || u.division_codigo === divisionCodigo)
+    u.rol === 'director' || u.rol === 'admin'
   );
   const mkOpts = (lista, selected) =>
     '<option value="">— Seleccionar —</option>' +
