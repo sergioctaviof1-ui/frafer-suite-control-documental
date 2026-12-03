@@ -2687,9 +2687,10 @@ function fillPoliticaForm(pol) {
   const govFallback = {
     marco_normativo:      pol.marco_normativo      || gc.marco_normativo      || '',
     directrices_valores:  pol.directrices_valores  || gc.directrices_valores  || '',
-    // canal y esquema son 100% GC — GC siempre gana, aunque la política tenga valor guardado
+    // canal, esquema y sanciones son 100% GC — GC siempre gana
     canal_comunicacion:   gc.canal_comunicacion    || pol.canal_comunicacion  || '',
     esquema_capacitacion: gc.esquema_capacitacion  || pol.esquema_capacitacion || '',
+    sanciones:            gc.sanciones_institucionales || pol.sanciones       || '',
   };
   const polWithGov = { ...pol, ...govFallback };
 
