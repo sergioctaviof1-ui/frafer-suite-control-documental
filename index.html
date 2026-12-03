@@ -946,7 +946,7 @@ body[data-rol="sponsor"]  [onclick*="nuevaVersionGC"] { display:none !important 
             <div class="form-group"><label>Levantado por</label><select id="pol-levantado-por" style="width:100%;padding:7px 10px;border:1px solid var(--stone);border-radius:7px;font-size:13px;background:var(--surface);color:var(--ink)"><option value="">— Seleccionar —</option></select></div>
             <div class="form-group"><label>Revisado por</label><select id="pol-revisado-por" style="width:100%;padding:7px 10px;border:1px solid var(--stone);border-radius:7px;font-size:13px;background:var(--surface);color:var(--ink)"><option value="">— Seleccionar —</option></select></div>
             <div class="form-group"><label>Autorizó</label><select id="pol-autorizado-por" style="width:100%;padding:7px 10px;border:1px solid var(--stone);border-radius:7px;font-size:13px;background:var(--surface);color:var(--ink)"><option value="">— Seleccionar —</option></select></div>
-            <div class="form-group full"><label>Colaboradores</label><input id="pol-colab" placeholder="Otras áreas o personas involucradas"></div>
+            <div class="form-group full"><label>Colaboradores</label><input id="pol-colab" placeholder="Otras áreas o personas involucradas" autocomplete="off"></div>
           </div>
         </div>
         <div class="form-section">
@@ -3509,6 +3509,16 @@ function clearCurrentPolitica() {
   document.getElementById('status-flow').innerHTML = '';
   ['pol-ident-dir','pol-ident-area','pol-ident-dept','pol-ident-act'].forEach(id => {
     const el = document.getElementById(id); if (el) el.textContent = '—';
+  });
+  // Limpiar todos los campos del formulario
+  ['pol-objeto','pol-alcance','pol-marco-normativo','pol-definiciones','pol-responsabilidades',
+   'pol-contenido','pol-controles-cumplimiento','pol-sanciones','pol-excepciones',
+   'pol-documentos-relacionados','pol-colab','pol-canal-comunicacion',
+   'pol-esquema-capacitacion','pol-directrices-valores','pol-resp-dir'].forEach(id => {
+    const el = document.getElementById(id); if (el) el.value = '';
+  });
+  ['pol-resp-elab','pol-levantado-por','pol-revisado-por','pol-autorizado-por'].forEach(id => {
+    const el = document.getElementById(id); if (el) el.value = '';
   });
   setTimeout(() => document.getElementById('doc-pol-input')?.focus(), 80);
 }
