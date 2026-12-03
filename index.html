@@ -2656,10 +2656,13 @@ function _fillUserSelects(divisionCodigo) {
     !u.division_codigo || u.division_codigo === divisionCodigo ||
     u.rol === 'admin' || u.rol === 'consultor'
   );
-  // Autorizantes: todos los directores y admins, sin filtro de división
-  const autorizantes = users.filter(u =>
-    u.rol === 'director' || u.rol === 'admin'
-  );
+  // Autorizantes: director/sponsor/admin filtrados por división (soporta "DAF, DCA")
+  const autorizantes = users.filter(u => {
+    if (u.rol !== 'director' && u.rol !== 'admin' && u.rol !== 'sponsor') return false;
+    if (u.rol === 'admin') return true;
+    if (!u.division_codigo || !divisionCodigo) return true;
+    return u.division_codigo.split(',').map(d => d.trim()).includes(divisionCodigo);
+  });
   const mkOpts = (lista, selected) =>
     '<option value="">— Seleccionar —</option>' +
     lista.map(u =>
