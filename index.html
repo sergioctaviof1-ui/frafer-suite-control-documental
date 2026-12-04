@@ -2664,9 +2664,9 @@ async function openPolitica(catalogoId, polId) {
         ? computeFolio(cat.tipo_documento, dir, area, dept, actIdx)
         : '');
 
-    document.getElementById('pol-form-code').textContent = folioVivo;
+    if (fcEl) { fcEl.textContent = folioVivo; fcEl.style.display = folioVivo ? '' : 'none'; }
     const sep = document.getElementById('doc-pol-sep');
-    if (sep) sep.style.display = '';
+    if (sep) sep.style.display = folioVivo ? '' : 'none';
     const nf = document.getElementById('pol-nombre-folio');
     if (nf) nf.textContent = folioVivo;
 
