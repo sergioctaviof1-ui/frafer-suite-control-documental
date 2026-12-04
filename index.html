@@ -699,6 +699,30 @@ body[data-rol="sponsor"]  [onclick*="nuevaVersionGC"] { display:none !important 
   </div>
 </div>
 
+<!-- MODAL: Autorizar Política desde Catálogo -->
+<div class="modal-overlay" id="modal-autorizar-pol-cat">
+  <div class="modal" style="max-width:440px">
+    <h3 style="color:var(--ember-deep);margin-bottom:14px">Autorizar Política</h3>
+    <input type="hidden" id="mapc-cat-id">
+    <div style="margin-bottom:14px">
+      <div id="mapc-folio" style="font-family:var(--ff-mono);font-size:11px;color:var(--fog);margin-bottom:4px"></div>
+      <div id="mapc-nombre" style="font-size:13px;font-weight:700;color:var(--ink);line-height:1.4"></div>
+    </div>
+    <div style="background:#FFF8F0;border:1px solid #C0622030;border-left:4px solid var(--ember-deep);border-radius:0 8px 8px 0;padding:12px 14px;margin-bottom:18px;font-size:12px;color:var(--ink);line-height:1.7">
+      <div style="font-weight:700;color:var(--ember-deep);margin-bottom:6px;letter-spacing:.04em">⚠ ACCIÓN IRREVERSIBLE</div>
+      Al confirmar:<br>
+      • La política pasa a <strong>Autorizado</strong> (o Publicado si el GC ya está cerrado)<br>
+      • Se registra tu <strong>firma electrónica</strong> con hash y QR de verificación<br>
+      • Se genera automáticamente el <strong>PDF y Word</strong> actualizados
+    </div>
+    <div style="font-size:11px;color:var(--fog);margin-bottom:18px">Autorizante: <strong id="mapc-autorizante"></strong></div>
+    <div class="actions-row">
+      <button onclick="confirmarAutorizarCatalogo()" style="background:var(--ember-deep);color:#fff;border:none;padding:9px 22px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;letter-spacing:.03em">✓ Autorizar</button>
+      <button class="btn btn-ghost" onclick="closeModal('modal-autorizar-pol-cat')">Cancelar</button>
+    </div>
+  </div>
+</div>
+
 <!-- MODAL: Autorizar Estructura -->
 <div class="modal-overlay" id="modal-autorizar-dir">
   <div class="modal" style="max-width:500px">
@@ -1960,9 +1984,21 @@ async function loadCatalogo() {
              style="font-size:10px;font-family:var(--ff-mono);color:var(--ember-deep);background:none;border:1px dashed var(--stone);border-radius:4px;padding:2px 8px;cursor:pointer;white-space:nowrap">
              📄 PDF</button>`
         : '';
+      const chipAutorizar = (() => {
+        if (!r.pol || r.pol.status !== 'en_revision' || !r.cat) return '';
+        const rol = _currentUserProfile?.rol;
+        if (rol !== 'director' && rol !== 'sponsor') return '';
+        const userDirs = _getUserDirCodigos(_currentUserProfile);
+        const esSuDiv = (rol === 'sponsor' && (!userDirs.length || !window._polDirCodes?.some(c => userDirs.includes(c))))
+          || userDirs.includes(r.dir.codigo);
+        if (!esSuDiv) return '';
+        return `<button onclick="abrirAutorizarCatalogo('${r.cat.id}')"
+          style="font-size:10px;font-family:var(--ff-mono);font-weight:700;color:#fff;background:#2e7d32;border:none;border-radius:4px;padding:2px 8px;cursor:pointer;white-space:nowrap">
+          ✓ Autorizar</button>`;
+      })();
       const docCell = !r.cat ? '—'
         : `<div style="display:flex;flex-direction:column;align-items:center;gap:3px">
-             ${chipWord}${chipPDF}
+             ${chipWord}${chipPDF}${chipAutorizar}
            </div>`;
       return `<tr>
         <td style="font-family:var(--ff-mono);font-size:10px;color:var(--fog);text-align:right;white-space:nowrap">${i+1}</td>
@@ -4870,6 +4906,82 @@ async function generatePDFFromCatalogo(catId, btn) {
   } finally {
     if (btn) { btn.disabled = false; btn.textContent = '📄 PDF'; }
   }
+}
+
+// ── AUTORIZAR POLÍTICA DESDE CATÁLOGO ────────────────────────────────────────
+function abrirAutorizarCatalogo(catId) {
+  const r = window._catRowMap?.[catId];
+  if (!r?.pol) return;
+  document.getElementById('mapc-cat-id').value  = catId;
+  document.getElementById('mapc-folio').textContent  = r.cat?.codigo_documento || r.proposed;
+  document.getElementById('mapc-nombre').textContent = r.cat?.nombre || r.act.nombre;
+  document.getElementById('mapc-autorizante').textContent =
+    _currentUserProfile?.nombre_completo || _currentUserProfile?.email || '—';
+  document.getElementById('modal-autorizar-pol-cat').classList.add('show');
+}
+
+async function confirmarAutorizarCatalogo() {
+  const catId = document.getElementById('mapc-cat-id').value;
+  const r = window._catRowMap?.[catId];
+  if (!r?.pol?.id) return;
+  closeModal('modal-autorizar-pol-cat');
+
+  const pol = r.pol;
+  const polId = pol.id;
+  const now = new Date().toISOString();
+
+  // Garantizar GC
+  if (!_gcCurrent) {
+    const { data: gcData } = await sb.from('pol_gobierno_corporativo')
+      .select('*').order('version', { ascending: false }).limit(1);
+    if (gcData?.length) _gcCurrent = gcData[0];
+  }
+
+  const update = { status: 'autorizado', autorizado_at: now };
+  if (_gcCurrent?.status === 'autorizado') {
+    update.status = 'publicado';
+    update.publicacion_at = now;
+  }
+
+  // Vigencia
+  const hoy = new Date();
+  const meses = pol.vigencia_meses || 6;
+  update.fecha_inicio_vigencia = hoy.toISOString().split('T')[0];
+  const venc = new Date(hoy); venc.setMonth(venc.getMonth() + meses);
+  update.fecha_vencimiento = venc.toISOString().split('T')[0];
+  if (!pol.vigencia_meses) update.vigencia_meses = 6;
+
+  // Firma electrónica
+  const nombre_aut = _currentUserProfile?.nombre_completo || pol.autorizado_por || 'Autorizante';
+  const userPerfilAut = _userProfilesCache.find(u => u.nombre_completo === nombre_aut);
+  const doc_content_aut = [polId, pol.titulo, pol.objeto, pol.contenido, nombre_aut, now].join('|');
+  const firmaAutRes = await fetch(`${SB_URL}/functions/v1/firmar-politica`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'apikey': SB_ANON },
+    body: JSON.stringify({
+      politica_id: polId,
+      nombre_autorizante: nombre_aut,
+      cargo_autorizante: userPerfilAut?.puesto || nombre_aut,
+      email_autorizante: _currentUserProfile?.email || null,
+      doc_content: doc_content_aut,
+      status_al_firmar: update.status
+    })
+  });
+  const firmaAut = await firmaAutRes.json();
+  if (firmaAut.error) { alert('Error al generar firma: ' + firmaAut.error); return; }
+
+  const { error } = await sb.from('pol_politicas').update(update).eq('id', polId);
+  if (error) { alert('Error al autorizar: ' + error.message); return; }
+
+  // Actualizar el row local para que generate funciones vean el nuevo status y fechas
+  Object.assign(r.pol, update);
+  r.pol._firma = firmaAut;
+
+  // Generar PDF y Word con firma actualizada
+  try { await generatePDFFromCatalogo(catId, null); } catch(e) { console.error('[autorizarCat] PDF:', e); }
+  try { await generateWordFromCatalogo(catId); } catch(e) { console.error('[autorizarCat] Word:', e); }
+
+  loadCatalogo();
 }
 
 // ── ADJUNTAR DOCUMENTO ────────────────────────────────────────────────────────
