@@ -3428,7 +3428,7 @@ function filterPolSearch(q) {
       .sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));
     const actIdx = deptActs.indexOf(act);
     if (actIdx<0) return;
-    const folio = computeFolio('PLT', dir, area, dept, actIdx);
+    const folio = cat.codigo_documento || computeFolio('PLT', dir, area, dept, actIdx);
     const text  = (folio + ' ' + cat.nombre).toLowerCase();
     if (!query || text.includes(query)) {
       matches.push({ cat, folio, dir });
