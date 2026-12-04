@@ -1778,6 +1778,10 @@ async function loadEstructuraBase() {
 }
 
 async function loadCatalogo() {
+  // Preservar filtros activos antes de regenerar el HTML
+  const _prevFDir    = document.getElementById('cat-fdir')?.value    || '';
+  const _prevFArea   = document.getElementById('cat-farea')?.value   || '';
+  const _prevSearch  = document.getElementById('cat-search')?.value  || '';
   document.getElementById('tree-container').innerHTML = '<div class="loading">Cargando catálogo…</div>';
   const [{ data: dirsData }, { data: areasData }, { data: deptos }, { data: acts }, { data: cats }, { data: pols }, { data: versData }] = await Promise.all([
     sb.from('pol_direcciones').select('*').eq('activa',true).order('orden'),
@@ -1934,6 +1938,10 @@ async function loadCatalogo() {
     document.getElementById('cat-tbody').innerHTML = tbody;
     document.getElementById('cat-count').textContent = `${filtered.length} de ${total}`;
   };
+  // Restaurar filtros previos
+  if (_prevFDir)   { const el = document.getElementById('cat-fdir');   if (el) el.value = _prevFDir; }
+  if (_prevFArea)  { const el = document.getElementById('cat-farea');  if (el) el.value = _prevFArea; }
+  if (_prevSearch) { const el = document.getElementById('cat-search'); if (el) el.value = _prevSearch; }
   renderCatTable();
 }
 
