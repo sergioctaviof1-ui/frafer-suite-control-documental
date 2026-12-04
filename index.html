@@ -1993,7 +1993,13 @@ async function loadCatalogo() {
     });
     const _sEl = document.getElementById('cat-status-counts');
     const _tot = filtered.length || 1;
+    const _totalPols = _sc.borrador + _sc.en_revision + _sc.autorizado + _sc.publicado;
     if (_sEl) _sEl.innerHTML =
+      `<div class="cat-stat" style="margin-right:8px;padding-right:16px;border-right:1px solid var(--stone)">
+        <span class="cat-stat-val">${_totalPols}</span>
+        <span class="cat-stat-lbl">Total Políticas</span>
+        <span style="font-size:9px;color:var(--fog);font-family:var(--ff-mono)">${Math.round(_totalPols/_tot*100)}%</span>
+      </div>` +
       Object.entries(_sc)
         .map(([k,v]) => {
           const pct = Math.round(v / _tot * 100);
