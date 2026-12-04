@@ -431,8 +431,14 @@ body[data-rol="sponsor"]  [onclick*="nuevaVersionGC"] { display:none !important 
     <label class="form-label">Contraseña</label>
     <input class="form-input" id="login-pwd" type="password" placeholder="••••••••" style="margin-bottom:18px" autocomplete="current-password"
       onkeydown="if(event.key==='Enter') loginUser()">
-    <button class="btn btn-primary" style="width:100%;margin-bottom:10px" onclick="loginUser()">Ingresar</button>
-    <button class="btn" style="width:100%;background:transparent;border:1px solid var(--stone);color:var(--fog);font-size:12px" onclick="registerUser()">Crear cuenta nueva</button>
+    <button class="btn btn-primary" style="width:100%" onclick="loginUser()">Ingresar</button>
+    <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--stone);text-align:center">
+      <div style="font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--fog);margin-bottom:6px">Guardar en pantalla de inicio</div>
+      <div style="font-size:11px;color:var(--fog);line-height:1.6">
+        <span style="display:inline-block;margin-bottom:2px">📱 <b>iPhone:</b> Safari → ícono compartir → <i>Agregar a pantalla de inicio</i></span><br>
+        <span style="display:inline-block">🤖 <b>Android:</b> Chrome → ⋮ → <i>Agregar a pantalla de inicio</i></span>
+      </div>
+    </div>
   </div>
 </div>
 
