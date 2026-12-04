@@ -153,6 +153,11 @@ body[data-rol="sponsor"]  [onclick*="nuevaVersionGC"] { display:none !important 
 .cat-stat{display:flex;flex-direction:column;gap:3px}
 .cat-stat-val{font-family:var(--ff-mono);font-size:26px;font-weight:700;color:var(--navy);line-height:1}
 .cat-stat-lbl{font-size:9px;color:var(--fog);letter-spacing:.08em;text-transform:uppercase}
+.cat-stat-doc--en_catalogo .cat-stat-val{color:var(--stone)}
+.cat-stat-doc--borrador    .cat-stat-val{color:#8a7020}
+.cat-stat-doc--en_revision .cat-stat-val{color:#c07840}
+.cat-stat-doc--autorizado  .cat-stat-val{color:#8a4060}
+.cat-stat-doc--publicado   .cat-stat-val{color:var(--green)}
 .cat-filter-bar{display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap;align-items:center}
 .cat-filter-select,.cat-search{font-size:11px;border:1px solid var(--stone);border-radius:6px;padding:6px 10px;background:var(--linen);color:var(--ink);font-family:var(--ff-body);outline:none}
 .cat-search{flex:1;min-width:180px;background:#fff}
@@ -1681,16 +1686,19 @@ function renderDashboard() {
     else if (est === 'autorizado')  dAutorizado++;
     else if (est === 'publicado')   dPublicado++;
   });
-  const _dchip = (label, n, color, bg, border) =>
-    `<div style="display:inline-flex;align-items:center;gap:5px;padding:3px 10px;background:${bg};border:1px solid ${border};border-radius:20px;font-size:11px;white-space:nowrap">
+  const _uTotal = filteredCats.length || 1;
+  const _dchip = (label, n, color, bg, border) => {
+    const pct = Math.round(n / _uTotal * 100);
+    return `<div style="display:inline-flex;align-items:center;gap:5px;padding:3px 10px;background:${bg};border:1px solid ${border};border-radius:20px;font-size:11px;white-space:nowrap">
       <span style="font-weight:700;font-family:var(--ff-mono);color:${color}">${n}</span>
       <span style="color:${color};text-transform:uppercase;letter-spacing:.06em">${label}</span>
+      <span style="font-family:var(--ff-mono);font-size:10px;color:${color};opacity:.65">${pct}%</span>
     </div>`;
+  };
   const docStatusEl = document.getElementById('dash-doc-status');
   if (docStatusEl) docStatusEl.innerHTML =
     `<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:0 0 4px">
       <span style="font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.10em;color:var(--fog);white-space:nowrap;margin-right:2px">Pipeline Doc.</span>
-      ${_dchip('En Catálogo', dEnCat,    '#888','#f5f0eb','#d0c8c0')}
       ${_dchip('Borrador',    dBorrador,  '#8a7020','#fdf5d8','#c8b040')}
       ${_dchip('En Revisión', dRevision,  '#c07840','#fdf0e0','#c07840')}
       ${_dchip('Autorizado',  dAutorizado,'#8a4060','#fce8f0','#c08898')}
@@ -1888,7 +1896,7 @@ async function loadCatalogo() {
       <div class="cat-stat"><span class="cat-stat-val">${sinFolio}</span><span class="cat-stat-lbl">Sin folio</span></div>
       <div class="cat-stat"><span class="cat-stat-val">${publicadas}</span><span class="cat-stat-lbl">Publicadas</span></div>
     </div>
-    <div id="cat-status-counts" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:6px 0 2px"></div>
+    <div id="cat-status-counts" style="display:flex;gap:32px;flex-wrap:wrap;align-items:flex-start;padding:14px 0 18px;border-bottom:1px solid var(--stone)"></div>
     <div class="cat-filter-bar">
       <select id="cat-fdir" class="cat-filter-select" onchange="renderCatTable()">
         <option value="">Todas las Direcciones</option>${dirOpts}
@@ -1982,10 +1990,17 @@ async function loadCatalogo() {
       if (_sc[st] !== undefined) _sc[st]++; else _sc.en_catalogo++;
     });
     const _sEl = document.getElementById('cat-status-counts');
+    const _tot = filtered.length || 1;
     if (_sEl) _sEl.innerHTML =
       Object.entries(_sc)
-        .filter(([,v]) => v > 0)
-        .map(([k,v]) => `<span class="badge badge-${k}" style="font-size:10px;padding:2px 9px;cursor:default">${STATUS_LABEL[k]||k} <b>${v}</b></span>`)
+        .map(([k,v]) => {
+          const pct = Math.round(v / _tot * 100);
+          return `<div class="cat-stat cat-stat-doc cat-stat-doc--${k}">
+            <span class="cat-stat-val">${v}</span>
+            <span class="cat-stat-lbl">${STATUS_LABEL[k]||k}</span>
+            <span style="font-size:9px;color:var(--fog);font-family:var(--ff-mono)">${pct}%</span>
+          </div>`;
+        })
         .join('');
   };
   // Restaurar filtros previos
