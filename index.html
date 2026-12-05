@@ -1924,7 +1924,7 @@ async function loadCatalogo() {
     </div>
     <div id="cat-status-counts" style="display:flex;gap:32px;flex-wrap:wrap;align-items:flex-start;padding:14px 0 18px;border-bottom:1px solid var(--stone)"></div>
     <div class="cat-filter-bar">
-      <select id="cat-fdir" class="cat-filter-select" onchange="renderCatTable()">
+      <select id="cat-fdir" class="cat-filter-select" onchange="filterCatArea()">
         <option value="">Todas las Direcciones</option>${dirOpts}
       </select>
       <select id="cat-farea" class="cat-filter-select" onchange="renderCatTable()">
@@ -2048,8 +2048,33 @@ async function loadCatalogo() {
         })
         .join('');
   };
+  window.filterCatArea = function() {
+    const fDir = document.getElementById('cat-fdir')?.value || '';
+    const sel  = document.getElementById('cat-farea');
+    if (!sel) return;
+    const filtered = fDir
+      ? areas.filter(a => a.direccion_id === fDir)
+      : [...areas];
+    filtered.sort((a,b) => a.numero.localeCompare(b.numero, undefined, {numeric:true}));
+    sel.innerHTML = '<option value="">Todas las Áreas</option>' +
+      filtered.map(a => `<option value="${a.id}">${a.numero} · ${a.nombre}</option>`).join('');
+    sel.value = '';
+    renderCatTable();
+  };
   // Restaurar filtros previos
-  if (_prevFDir)   { const el = document.getElementById('cat-fdir');   if (el) el.value = _prevFDir; }
+  if (_prevFDir) {
+    const el = document.getElementById('cat-fdir');
+    if (el) {
+      el.value = _prevFDir;
+      const sel = document.getElementById('cat-farea');
+      if (sel) {
+        const filtered = areas.filter(a => a.direccion_id === _prevFDir);
+        filtered.sort((a,b) => a.numero.localeCompare(b.numero, undefined, {numeric:true}));
+        sel.innerHTML = '<option value="">Todas las Áreas</option>' +
+          filtered.map(a => `<option value="${a.id}">${a.numero} · ${a.nombre}</option>`).join('');
+      }
+    }
+  }
   if (_prevFArea)  { const el = document.getElementById('cat-farea');  if (el) el.value = _prevFArea; }
   if (_prevSearch) { const el = document.getElementById('cat-search'); if (el) el.value = _prevSearch; }
   renderCatTable();
