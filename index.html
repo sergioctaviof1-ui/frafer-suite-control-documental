@@ -2876,8 +2876,8 @@ function fillPoliticaForm(pol) {
   const gc = _gcCurrent || {};
   const govFallback = {
     marco_normativo:      pol.marco_normativo      || gc.marco_normativo      || '',
-    directrices_valores:  pol.directrices_valores  || gc.directrices_valores  || '',
-    // canal y esquema son 100% GC — GC siempre gana
+    directrices_valores:  gc.directrices_valores   || pol.directrices_valores  || '',
+    // canal, esquema y directrices_valores son 100% GC — GC siempre gana
     // sanciones: política primero (ya incluye GC concatenado en el import), GC como fallback para políticas nuevas
     canal_comunicacion:   gc.canal_comunicacion    || pol.canal_comunicacion  || '',
     esquema_capacitacion: gc.esquema_capacitacion  || pol.esquema_capacitacion || '',
