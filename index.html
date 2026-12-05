@@ -6418,7 +6418,7 @@ async function setPorAutorizar(dirId) {
       await _ls('https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/vfs_fonts.js');
     }
     const { data: freshPols } = await sb.from('pol_politicas')
-      .select('id,catalogo_id,version,objeto,marco_normativo,canal_comunicacion,esquema_capacitacion,directrices_valores')
+      .select('id,catalogo_id,version,objeto,alcance,marco_normativo,definiciones,responsabilidades,contenido,controles_cumplimiento,sanciones,excepciones,documentos_relacionados,responsable_direccion,responsable_elaboracion,colaboradores,canal_comunicacion,esquema_capacitacion,directrices_valores')
       .in('catalogo_id', catIds);
     const { data: fullCats } = await sb.from('pol_catalogo')
       .select('id,actividad_id,codigo_documento,nombre').in('id', catIds).eq('activo', true);
