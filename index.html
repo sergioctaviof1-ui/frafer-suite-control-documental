@@ -1854,15 +1854,17 @@ async function loadCatalogo() {
   const _prevFArea   = document.getElementById('cat-farea')?.value   || '';
   const _prevSearch  = document.getElementById('cat-search')?.value  || '';
   document.getElementById('tree-container').innerHTML = '<div class="loading">Cargando catálogo…</div>';
-  const [{ data: dirsData }, { data: areasData }, { data: deptos }, { data: acts }, { data: cats }, { data: pols }, { data: versData }] = await Promise.all([
+  const [{ data: dirsData }, { data: areasData }, { data: deptos }, { data: acts }, { data: cats }, { data: pols }, { data: versData }, { data: gcRows }] = await Promise.all([
     sb.from('pol_direcciones').select('*').eq('activa',true).order('orden'),
     sb.from('pol_areas').select('*').eq('activa',true).order('orden'),
     sb.from('pol_departamentos').select('*').eq('activo',true).order('orden'),
     sb.from('pol_actividades').select('*').eq('activa',true).order('created_at'),
     sb.from('pol_catalogo').select('*').eq('activo',true).order('numero'),
     sb.from('pol_politicas').select('*'),
-    sb.from('pol_versiones').select('politica_id,version,url_storage,nombre_archivo').order('version', { ascending: false })
+    sb.from('pol_versiones').select('politica_id,version,url_storage,nombre_archivo').order('version', { ascending: false }),
+    sb.from('pol_gobierno_corporativo').select('id,updated_at,created_at').order('version', { ascending: false }).limit(1)
   ]);
+  const gcRec = gcRows?.[0] || null;
   direcciones = dirsData||[]; areas = areasData||[];
   departamentos = deptos||[]; actividades = acts||[]; catalogo = cats||[];
   window._polDirCodes = direcciones.map(d => d.codigo);
@@ -1935,7 +1937,7 @@ async function loadCatalogo() {
     </div>
     <table class="cat-table">
       <thead><tr>
-        <th style="width:40px;text-align:right">#</th><th>Dirección</th><th>Área</th><th>Departamento</th><th>Actividad</th><th>Folio PLT</th><th>Estatus</th><th style="white-space:nowrap">Últ. Act.</th><th style="text-align:center;white-space:nowrap">Documento</th><th style="width:100px"></th>
+        <th style="width:40px;text-align:right">#</th><th>Dirección</th><th>Área</th><th>Departamento</th><th>Actividad</th><th>Folio PLT</th><th>Estatus</th><th style="white-space:nowrap">Últ. GC</th><th style="white-space:nowrap">Últ. Pol</th><th style="text-align:center;white-space:nowrap">Documento</th><th style="width:100px"></th>
       </tr></thead>
       <tbody id="cat-tbody"></tbody>
     </table>`;
@@ -1992,10 +1994,12 @@ async function loadCatalogo() {
           (rol === 'sponsor' && (!userDirs.length || !window._polDirCodes?.some(c => userDirs.includes(c))))
           || userDirs.includes(r.dir.codigo)
         );
-        if (!puedeAut) return '';
-        return `<button onclick="abrirAutorizarCatalogo('${r.cat.id}')"
-          style="font-size:10px;font-family:var(--ff-mono);font-weight:700;color:#fff;background:#2e7d32;border:none;border-radius:4px;padding:2px 8px;cursor:pointer;white-space:nowrap">
-          ✓ Autorizar</button>`;
+        return puedeAut
+          ? `<button onclick="abrirAutorizarCatalogo('${r.cat.id}')"
+              style="font-size:10px;font-family:var(--ff-mono);font-weight:700;color:#fff;background:#2e7d32;border:none;border-radius:4px;padding:2px 8px;cursor:pointer;white-space:nowrap">
+              ✓ Autorizar</button>`
+          : `<button disabled style="font-size:10px;font-family:var(--ff-mono);font-weight:700;color:var(--fog);background:var(--parchment,#f5f1ea);border:1px solid var(--stone);border-radius:4px;padding:2px 8px;cursor:not-allowed;white-space:nowrap;opacity:.45">
+              ✓ Autorizar</button>`;
       })();
       const docCell = !r.cat ? '—'
         : `<div style="display:flex;flex-direction:column;align-items:center;gap:3px">
@@ -2012,6 +2016,7 @@ async function loadCatalogo() {
           : `<span style="font-family:var(--ff-mono);font-size:10px;color:var(--stone);letter-spacing:.04em">${r.proposed}</span>`
         }</td>
         <td>${r.pol ? badge(effectiveStatus(r.pol)) : '<span style="font-size:10px;color:var(--stone)">En Catálogo</span>'}</td>
+        <td style="font-size:10px;color:var(--fog);white-space:nowrap">${gcRec?.updated_at ? new Date(gcRec.updated_at).toLocaleDateString('es-MX',{day:'2-digit',month:'short',year:'numeric'}) : '—'}</td>
         <td style="font-size:10px;color:var(--fog);white-space:nowrap">${r.pol?.updated_at ? new Date(r.pol.updated_at).toLocaleDateString('es-MX',{day:'2-digit',month:'short',year:'numeric'}) : '—'}</td>
         <td style="text-align:center">${docCell}</td>
         <td style="text-align:center">${r.cat
@@ -2019,7 +2024,7 @@ async function loadCatalogo() {
           : ''
         }</td>
       </tr>`;
-    }).join('') || `<tr><td colspan="10" style="text-align:center;padding:24px;color:var(--fog)">Sin resultados</td></tr>`;
+    }).join('') || `<tr><td colspan="11" style="text-align:center;padding:24px;color:var(--fog)">Sin resultados</td></tr>`;
     document.getElementById('cat-tbody').innerHTML = tbody;
     document.getElementById('cat-count').textContent = `${filtered.length} de ${total}`;
     // Conteos por estatus en la vista filtrada
